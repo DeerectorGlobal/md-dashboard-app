@@ -1,0 +1,167 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  MD
+  OUTLET_STAFF
+  DISTRIBUTION_STAFF
+  ADMIN
+}
+
+enum OutletType {
+  RETAIL
+  DIGITAL
+  DISTRIBUTION
+}
+
+enum ProductCategory {
+  BED
+  BATH
+  HOME_SCENT
+}
+
+enum TaskStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  BLOCKED
+  DONE
+}
+
+model Outlet {
+  id                  String              @id @default(uuid())
+  name                String              @unique
+  type                OutletType
+  isActive            Boolean             @default(true)
+  createdAt           DateTime            @default(now())
+  users               User[]
+  salesEntries        SalesEntry[]
+  footfallEntries     FootfallEntry[]
+  inventoryReceived   InventoryMovement[]
+  callActivities      CallActivity[]
+  platformSales       PlatformSales[]
+}
+
+model User {
+  id             String          @id @default(uuid())
+  name           String
+  email          String          @unique
+  passwordHash   String
+  role           Role
+  isActive       Boolean         @default(true)
+  outletId       String?
+  outlet         Outlet?         @relation(fields: [outletId], references: [id])
+  monthlyTarget  Float?
+  createdAt      DateTime        @default(now())
+  salesEntries   SalesEntry[]
+  footfallEntries FootfallEntry[]
+  inventoryMovements InventoryMovement[]
+  assignedTasks  Task[]          @relation("AssignedTasks")
+  createdTasks   Task[]          @relation("CreatedTasks")
+  callActivities CallActivity[]
+  platformSales  PlatformSales[]
+}
+
+model SalesEntry {
+  id            String   @id @default(uuid())
+  outletId      String
+  outlet        Outlet   @relation(fields: [outletId], references: [id])
+  submittedById String
+  submittedBy   User     @relation(fields: [submittedById], references: [id])
+  date          DateTime @db.Date
+  orders        Int
+  totalAmount   Float
+  createdAt     DateTime @default(now())
+
+  @@unique([outletId, submittedById, date])
+}
+
+model FootfallEntry {
+  id            String            @id @default(uuid())
+  outletId      String
+  outlet        Outlet            @relation(fields: [outletId], references: [id])
+  submittedById String
+  submittedBy   User              @relation(fields: [submittedById], references: [id])
+  date          DateTime          @db.Date
+  totalWalkIns  Int
+  totalBuyers   Int
+  visitors      FootfallVisitor[]
+  createdAt     DateTime          @default(now())
+
+  @@unique([outletId, submittedById, date])
+}
+
+model InventoryMovement {
+  id                  String          @id @default(uuid())
+  category            ProductCategory
+  quantity            Int
+  destinationOutletId String
+  destinationOutlet   Outlet          @relation(fields: [destinationOutletId], references: [id])
+  submittedById       String
+  submittedBy         User            @relation(fields: [submittedById], references: [id])
+  date                DateTime        @db.Date
+  createdAt           DateTime        @default(now())
+}
+
+model CallActivity {
+  id               String   @id @default(uuid())
+  outletId         String
+  outlet           Outlet   @relation(fields: [outletId], references: [id])
+  submittedById    String
+  submittedBy      User     @relation(fields: [submittedById], references: [id])
+  date             DateTime @db.Date
+  morningAttempt   Int
+  morningSuccess   Int
+  noonAttempt      Int
+  noonSuccess      Int
+  afternoonAttempt Int
+  afternoonSuccess Int
+  createdAt        DateTime @default(now())
+
+  @@unique([outletId, submittedById, date])
+}
+
+model PlatformSales {
+  id              String   @id @default(uuid())
+  outletId        String
+  outlet          Outlet   @relation(fields: [outletId], references: [id])
+  submittedById   String
+  submittedBy     User     @relation(fields: [submittedById], references: [id])
+  date            DateTime @db.Date
+  whatsappAmount  Float
+  instagramAmount Float
+  websiteAmount   Float
+  createdAt       DateTime @default(now())
+
+  @@unique([outletId, submittedById, date])
+}
+
+model Task {
+  id           String     @id @default(uuid())
+  title        String
+  description  String?
+  status       TaskStatus @default(NOT_STARTED)
+  dueDate      DateTime?  @db.Date
+  assignedToId String
+  assignedTo   User       @relation("AssignedTasks", fields: [assignedToId], references: [id])
+  createdById  String
+  createdBy    User       @relation("CreatedTasks", fields: [createdById], references: [id])
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+}
+
+model FootfallVisitor {
+  id              String        @id @default(uuid())
+  footfallEntryId String
+  footfallEntry   FootfallEntry @relation(fields: [footfallEntryId], references: [id], onDelete: Cascade)
+  name            String?
+  phone           String?
+  email           String?
+  address         String?
+  company         String?
+}
