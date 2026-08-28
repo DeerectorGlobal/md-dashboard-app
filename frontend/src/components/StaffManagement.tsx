@@ -217,7 +217,7 @@ export function StaffManagement() {
                       {u.isActive ? "Active" : "Inactive"}
                     </span>
                   </td>
-                  <td>
+                  <td className="actions-cell">
                     <button type="button" className="secondary" onClick={() => startEdit(u)}>
                       Edit
                     </button>
