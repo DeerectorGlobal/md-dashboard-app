@@ -119,7 +119,7 @@ export function OutletManagement() {
                       {o.isActive ? "Active" : "Inactive"}
                     </span>
                   </td>
-                  <td>
+                  <td className="actions-cell">
                     {renamingId === o.id ? (
                       <>
                         <button type="button" className="secondary" onClick={() => handleRename(o.id)}>
